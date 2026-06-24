@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>We Messenger</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0f172a; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        
+        /* Auth Screen */
+        .auth-container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); width: 90%; max-width: 400px; text-align: center; border-top: 6px solid #1e1b4b; }
+        .auth-container h2 { margin-bottom: 20px; color: #1e1b4b; }
+        .auth-container input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; outline: none; font-size: 15px; }
+        
+        /* Password wrapper for eye icon */
+        .password-wrapper { position: relative; width: 100%; }
+        .password-wrapper input { padding-right: 40px; }
+        .eye-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #777; font-size: 18px; user-select: none; }
+        
+        .auth-container button { width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .auth-container button:hover { background: #4338ca; }
+        .auth-container p { margin-top: 15px; color: #555; font-size: 14px; }
+        .auth-container span { color: #4f46e5; cursor: pointer; font-weight: bold; text-decoration: underline; }
+
+        /* Chat Screen Styling */
+        .chat-container { display: none; flex-direction: column; width: 100%; height: 100vh; background-color: #020617; position: relative; overflow: hidden; }
+        header { background-color: #0f172a; color: white; padding: 15px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.4); z-index: 10; }
+        #logout-btn { background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        #logout-btn:hover { background: #dc2626; }
+        
+        /* Contact Bar */
+        .contact-bar { background: #1e293b; padding: 10px 15px; display: flex; gap: 10px; align-items: center; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .contact-bar input { flex: 1; padding: 10px 15px; border: 1px solid #334155; border-radius: 20px; outline: none; background: #0f172a; color: white; }
+        .contact-bar button { background: #4f46e5; border: none; color: white; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; }
+        .contact-bar button:hover { background: #4338ca; }
+        
+        /* Beautiful Night Sky Animated Background */
+        #chat-box { 
+            flex: 1; 
+            padding: 20px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            z-index: 5;
+            background: linear-gradient(to bottom, #020617, #0b1329, #111827);
+            position: relative;
+        }
+
+        /* Pure CSS Stars & Comet Effects */
+        #chat-box::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 20px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            opacity: 0.4;
+        }
+
+        /* Message Bubbles for Dark Theme */
+        .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; word-break: break-word; box-shadow: 0 4px 6px rgba(0,0,0,0.2); z-index: 6; line-height: 1.4; }
+        .incoming { background-color: #1e293b; color: #f1f5f9; align-self: flex-start; border-top-left-radius: 0; border: 1px solid #334155; }
+        .outgoing { background-color: #4f46e5; color: white; align-self: flex-end; border-top-right-radius: 0; }
+        
+        /* Input Area at Bottom */
+        #input-area { display: flex; padding: 12px; background-color: #0f172a; align-items: center; z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+        #msg-input { flex: 1; padding: 12px 20px; border: 1px solid #334155; border-radius: 25px; outline: none; font-size: 16px; background: #1e293b; color: white; }
+        #msg-input::placeholder { color: #94a3b8; }
+        #send-btn { background-color: #4f46e5; color: white; border: none; width: 45px; height: 45px; margin-left: 10px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.4); }
+        #send-btn:hover { background-color: #4338ca; }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container" id="auth-box">
+        <h2 id="auth-title">We Messenger 💬</h2>
+        <div id="register-fields" style="display: none;">
+            <input type="text" id="username" placeholder="Enter your Name">
+        </div>
+        <input type="number" id="phone" placeholder="Enter Phone Number">
+        
+        <div class="password-wrapper">
+            <input type="password" id="password" placeholder="Enter Password">
+            <span class="eye-icon" onclick="togglePasswordVisibility()">👁️</span>
+        </div>
+        
+        <button id="auth-btn" onclick="handleAuth()">Login</button>
+        <p id="toggle-text">Don't have an account? <span onclick="toggleAuth()">Create Account</span></p>
+    </div>
+
+    <div class="chat-container" id="chat-box-container">
+        <header>
+            <span id="chat-title">We Messenger</span>
+            <button id="logout-btn" onclick="logout()">Logout</button>
+        </header>
+        
+        <div class="contact-bar">
+            <input type="number" id="target-phone" placeholder="Type friend's number to check & connect">
+            <button onclick="connectContact()">Connect</button>
+        </div>
+        
+        <div id="chat-box"></div>
+        <div id="input-area">
+            <input type="text" id="msg-input" placeholder="Select a verified contact first..." autocomplete="off" disabled>
+            <button id="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        const SERVER_URL = "https://wemessenger2026.pagekite.me"; 
+        let isLoginMode = true;
+        let currentUser = "";
+        let currentUserPhone = "";
+        let activeChatPhone = ""; 
+        let lastMessageCount = 0;
+
+        // Auto-Login Check
+        window.onload = function() {
+            const savedUser = localStorage.getItem("chat_user_name");
+            const savedPhone = localStorage.getItem("chat_user_phone");
+            
+            if(savedUser && savedPhone) {
+                currentUser = savedUser;
+                currentUserPhone = savedPhone;
+                openChatScreen();
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+            } else {
+                passwordInput.type = 'password';
+            }
+        }
+
+        function toggleAuth() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "We Messenger 💬" : "Create Account";
+            document.getElementById('register-fields').style.display = isLoginMode ? "none" : "block";
+            document.getElementById('auth-btn').innerText = isLoginMode ? "Login" : "Register Now";
+            document.getElementById('toggle-text').innerHTML = isLoginMode ? 
+                'Don\'t have an account? <span onclick="toggleAuth()">Create Account</span>' : 
+                'Already have an account? <span onclick="toggleAuth()">Login</span>';
+        }
+
+        function handleAuth() {
+            const user = document.getElementById('username').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            const endpoint = isLoginMode ? '/login' : '/register';
+
+            if(!phone || !pass || (!isLoginMode && !user)) {
+                return alert("Please fill up all fields correctly!");
+            }
+
+            fetch(`${SERVER_URL}${endpoint}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, phone: phone, password: pass })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === "success") {
+                    if(isLoginMode) {
+                        currentUser = data.username;
+                        currentUserPhone = data.phone;
+                        localStorage.setItem("chat_user_name", currentUser);
+                        localStorage.setItem("chat_user_phone", currentUserPhone);
+                        openChatScreen();
+                    } else {
+                        alert(data.message);
+                        toggleAuth();
+                    }
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => alert("Cannot connect to server!"));
+        }
+
+        function openChatScreen() {
+            document.getElementById('auth-box').style.display = 'none';
+            document.getElementById('chat-box-container').style.display = 'flex';
+            document.getElementById('chat-title').innerText = `We Messenger (${currentUser})`;
+            setInterval(loadMessages, 1500); 
+        }
+
+        function connectContact() {
+            const target = document.getElementById('target-phone').value.trim();
+            if(!target) return alert("Please enter a valid phone number!");
+            if(target === currentUserPhone) return alert("You cannot chat with your own number!");
+            
+            fetch(`${SERVER_URL}/check-user?phone=${target}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === "exists") {
+                    activeChatPhone = target;
+                    document.getElementById('msg-input').disabled = false;
+                    document.getElementById('msg-input').placeholder = `Chatting with ${data.username} (${target})...`;
+                    document.getElementById('chat-box').innerHTML = ""; 
+                    lastMessageCount = 0;
+                    loadMessages();
+                } else {
+                    alert(data.message);
+                    document.getElementById('msg-input').disabled = true;
+                    document.getElementById('msg-input').placeholder = "Select a verified contact first...";
+                    activeChatPhone = "";
+                }
+            })
+            .catch(err => alert("Error checking user verification!"));
+        }
+
+        function sendMessage() {
+            const msgInput = document.getElementById('msg-input');
+            const text = msgInput.value.trim();
+            if (!text || !activeChatPhone) return;
+
+            msgInput.value = "";
+
+            fetch(`${SERVER_URL}/send-private`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    sender_phone: currentUserPhone, 
+                    sender_name: currentUser,
+                    receiver_phone: activeChatPhone, 
+                    message: text 
+                })
+            });
+        }
+
+        function loadMessages() {
+            if(!activeChatPhone) return;
+            
+            fetch(`${SERVER_URL}/get-private-messages?sender_phone=${currentUserPhone}&receiver_phone=${activeChatPhone}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.messages && data.messages.length !== lastMessageCount) {
+                    const chatBox = document.getElementById('chat-box');
+                    chatBox.innerHTML = ""; 
+                    
+                    data.messages.forEach(msg => {
+                        const type = msg.sender_phone === currentUserPhone ? 'outgoing' : 'incoming';
+                        const msgDiv = document.createElement('div');
+                        msgDiv.classList.add('message', type);
+                        msgDiv.innerHTML = msg.text;
+                        chatBox.appendChild(msgDiv);
+                    });
+                    
+                    lastMessageCount = data.messages.length;
+                    chatBox.scrollTop = chatBox.scrollHeight; 
+                }
+            });
+        }
+
+        function logout() {
+            localStorage.clear(); 
+            location.reload();
+        }
+
+        document.getElementById('msg-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
