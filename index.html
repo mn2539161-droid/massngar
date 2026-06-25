@@ -55,7 +55,9 @@
 
     <div class="auth-container" id="auth-box">
         <h2 id="auth-title">We Messenger 💬</h2>
-        <div id="register-fields" style="display: none;"><input type="text" id="username" placeholder="Enter Name"></div>
+        <div id="register-fields" style="display: none;">
+            <input type="text" id="username" placeholder="Enter Name">
+        </div>
         <input type="number" id="phone" placeholder="Enter Phone Number">
         <div class="password-wrapper">
             <input type="password" id="password" placeholder="Enter Password">
@@ -108,11 +110,30 @@
         }
 
         function togglePasswordVisibility() { const p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password'; }
-        function toggleAuth() { isLoginMode = !isLoginMode; document.getElementById('auth-title').innerText = isLoginMode ? "We Messenger 💬" : "Create Account"; document.getElementById('auth-btn').innerText = isLoginMode ? "Login" : "Register"; }
+        
+        // ফিক্সড টগল ফাংশন: এখন 'Create Account' এ ক্লিক করলে নামের বক্সটি সঠিকভাবে দেখাবে
+        function toggleAuth() { 
+            isLoginMode = !isLoginMode; 
+            document.getElementById('auth-title').innerText = isLoginMode ? "We Messenger 💬" : "Create Account"; 
+            document.getElementById('auth-btn').innerText = isLoginMode ? "Login" : "Register"; 
+            document.getElementById('toggle-text').innerHTML = isLoginMode ? "Don't have an account? <span onclick='toggleAuth()'>Create Account</span>" : "Already have an account? <span onclick='toggleAuth()'>Login</span>";
+            
+            // নামের ইনপুট বক্সটি শো অথবা হাইড করার লজিক
+            document.getElementById('register-fields').style.display = isLoginMode ? 'none' : 'block'; 
+        }
 
         function handleAuth() {
             const user = document.getElementById('username').value.trim(), phone = document.getElementById('phone').value.trim(), pass = document.getElementById('password').value.trim(), endpoint = isLoginMode ? '/login' : '/register';
-            if(!phone || !pass || (!isLoginMode && !user)) return alert("Fill all fields!");
+            
+            // কোন ফিল্ড খালি আছে তা নিখুঁতভাবে ইউজারকে অ্যালার্ট করার সিস্টেম
+            if(!phone || !pass || (!isLoginMode && !user)) {
+                let missingFields = [];
+                if(!isLoginMode && !user) missingFields.push("Name");
+                if(!phone) missingFields.push("Phone Number");
+                if(!pass) missingFields.push("Password");
+                return alert("Please fill up: " + missingFields.join(", "));
+            }
+
             fetch(`${SERVER_URL}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, phone: phone, password: pass }) })
             .then(res => res.json()).then(data => {
                 if(data.username || data.status === "success") {
@@ -120,8 +141,10 @@
                         currentUser = data.username; currentUserPhone = data.phone;
                         localStorage.setItem("chat_user_name", currentUser); localStorage.setItem("chat_user_phone", currentUserPhone);
                         openApp();
-                    } else { alert("Success! Please Login."); toggleAuth(); }
+                    } else { alert("Account created successfully! Please Login now."); toggleAuth(); }
                 } else { alert(data.message); }
+            }).catch(err => {
+                alert("Server connection failed! Make sure your Termux server is running.");
             });
         }
 
@@ -133,7 +156,6 @@
             setInterval(() => { loadInboxList(); loadMessages(); }, 1500);
         }
 
-        // ইনবক্স লিস্ট লোড করা
         function loadInboxList() {
             if(document.getElementById('view-inbox').style.display === 'none' && activeChatPhone !== "") return;
             fetch(`${SERVER_URL}/get-active-chats?phone=${currentUserPhone}`)
@@ -154,7 +176,6 @@
             });
         }
 
-        // নতুন নম্বর দিয়ে চ্যাট শুরু করা
         function addNewContact() {
             const target = document.getElementById('target-phone').value.trim();
             if(!target || target === currentUserPhone) return alert("Invalid number!");
@@ -164,7 +185,6 @@
             });
         }
 
-        // নির্দিষ্ট ইনবক্সে ঢোকা
         function openPrivateChat(phone, name) {
             activeChatPhone = phone;
             lastMessageCount = 0;
